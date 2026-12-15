@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.2.1";
+const HFC_VERSION = "0.2.2";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
