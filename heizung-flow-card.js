@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.4.0";
+const HFC_VERSION = "0.4.1";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -29,13 +29,13 @@ const G_WIDE = {
 // Schmale Karten (Handy): größere Kreise, gleiche Anordnung
 const G_NARROW = {
   w: 500,
-  h: 484,
+  h: 512,
   labelW: 160,
-  solar: { x: 250, y: 80, r: 54 },
-  kessel: { x: 66, y: 242, r: 54 },
-  puffer: { x: 250, y: 242, r: 72 },
-  heizkreis: { x: 434, y: 242, r: 54 },
-  ww: { x: 250, y: 404, r: 54 },
+  solar: { x: 250, y: 86, r: 60 },
+  kessel: { x: 62, y: 256, r: 60 },
+  puffer: { x: 250, y: 256, r: 74 },
+  heizkreis: { x: 438, y: 256, r: 60 },
+  ww: { x: 250, y: 428, r: 60 },
 };
 
 const NARROW_BELOW = 450; // px Innenbreite
