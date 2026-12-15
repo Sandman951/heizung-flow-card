@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.2.0";
+const HFC_VERSION = "0.2.1";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -17,12 +17,12 @@ const HFC_COLORS = {
 // Geometrie in px bei voller Breite (500 px), skaliert proportional
 const G = {
   w: 500,
-  h: 412,
-  solar: { x: 250, y: 62, r: 40 },
-  kessel: { x: 70, y: 206, r: 40 },
-  puffer: { x: 250, y: 206, r: 56 },
-  heizkreis: { x: 430, y: 206, r: 40 },
-  ww: { x: 250, y: 350, r: 40 },
+  h: 440,
+  solar: { x: 250, y: 70, r: 46 },
+  kessel: { x: 74, y: 222, r: 46 },
+  puffer: { x: 250, y: 222, r: 62 },
+  heizkreis: { x: 426, y: 222, r: 46 },
+  ww: { x: 250, y: 374, r: 46 },
 };
 
 // Kurzformen für lange Kesselzustände
@@ -227,15 +227,15 @@ class HeizungFlowCard extends HTMLElement {
                 background: var(--card-background-color, #1c1f26); line-height:1.2; }
         .node ha-icon { --mdc-icon-size: clamp(16px, 4.8cqw, 24px); margin-bottom: 1px; }
         .val { font-size: clamp(10px, 2.6cqw, 13px); color: var(--primary-text-color); white-space: nowrap; }
-        .sub { font-size: clamp(8px, 2cqw, 10px); color: var(--secondary-text-color); max-width: 84%;
+        .sub { font-size: clamp(8px, 2cqw, 10px); color: var(--primary-text-color); max-width: 84%;
                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .puffer .head { font-size: clamp(8px, 2cqw, 10px); color: var(--secondary-text-color); }
+        .puffer .head { font-size: clamp(8px, 2cqw, 10px); color: var(--primary-text-color); }
         .puffer .big { font-size: clamp(12px, 3.4cqw, 17px); font-weight: 500; color: var(--primary-text-color); }
         .puffer .layers { font-size: clamp(9px, 2.3cqw, 11.5px); color: var(--primary-text-color); white-space: nowrap; }
         .puffer .head, .puffer .big { white-space: nowrap; }
-        .label { position:absolute; text-align:center; font-size: clamp(9px, 2.4cqw, 12px); color: var(--secondary-text-color); }
+        .label { position:absolute; text-align:center; font-size: clamp(9px, 2.4cqw, 12px); color: var(--primary-text-color); }
         .chip { position:absolute; top:0; font-size: clamp(9px, 2.4cqw, 12px); padding: 3px 9px; border-radius: 12px;
-                background: rgba(127,127,127,0.12); color: var(--secondary-text-color); cursor:pointer; white-space:nowrap; }
+                background: rgba(127,127,127,0.12); color: var(--primary-text-color); cursor:pointer; white-space:nowrap; }
         .chip b { color: var(--primary-text-color); font-weight:500; }
         .chip.left { left:0; } .chip.right { right:0; }
         .pos b { color: ${c.solar}; } .neg b { color: ${c.puffer}; }
