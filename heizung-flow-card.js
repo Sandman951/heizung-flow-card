@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.4.1";
+const HFC_VERSION = "0.4.2";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -19,6 +19,8 @@ const G_WIDE = {
   w: 500,
   h: 440,
   labelW: 120,
+  labelAbove: 20,
+  infoGap: 24,
   solar: { x: 250, y: 70, r: 46 },
   kessel: { x: 74, y: 222, r: 46 },
   puffer: { x: 250, y: 222, r: 62 },
@@ -29,13 +31,15 @@ const G_WIDE = {
 // Schmale Karten (Handy): größere Kreise, gleiche Anordnung
 const G_NARROW = {
   w: 500,
-  h: 512,
+  h: 520,
   labelW: 160,
-  solar: { x: 250, y: 86, r: 60 },
-  kessel: { x: 62, y: 256, r: 60 },
-  puffer: { x: 250, y: 256, r: 74 },
-  heizkreis: { x: 438, y: 256, r: 60 },
-  ww: { x: 250, y: 428, r: 60 },
+  labelAbove: 30,
+  infoGap: 52,
+  solar: { x: 250, y: 100, r: 60 },
+  kessel: { x: 62, y: 264, r: 60 },
+  puffer: { x: 250, y: 264, r: 74 },
+  heizkreis: { x: 438, y: 264, r: 60 },
+  ww: { x: 250, y: 434, r: 60 },
 };
 
 const NARROW_BELOW = 450; // px Innenbreite
@@ -117,8 +121,8 @@ class HeizungFlowCard extends HTMLElement {
     if (!items.length) return "";
     const W = G.ww;
     const style = side === "left"
-      ? `right:${((G.w - (W.x - W.r - 24)) / G.w) * 100}%;text-align:right;`
-      : `left:${((W.x + W.r + 24) / G.w) * 100}%;text-align:left;`;
+      ? `right:${((G.w - (W.x - W.r - G.infoGap)) / G.w) * 100}%;text-align:right;`
+      : `left:${((W.x + W.r + G.infoGap) / G.w) * 100}%;text-align:left;`;
     const rows = items
       .map((i) => {
         const name = i.name || this._hass.states[i.entity]?.attributes?.friendly_name || i.entity;
@@ -198,7 +202,7 @@ class HeizungFlowCard extends HTMLElement {
   }
 
   _label(n, text, below = true) {
-    const y = below ? n.y + n.r + 4 : n.y - n.r - 20;
+    const y = below ? n.y + n.r + 4 : n.y - n.r - G.labelAbove;
     const lx = Math.min(Math.max(n.x - G.labelW / 2, -12), G.w - G.labelW + 12);
     return `<div class="label" style="left:${(lx / G.w) * 100}%;top:${(y / G.h) * 100}%;width:${(G.labelW / G.w) * 100}%">${esc(text)}</div>`;
   }
