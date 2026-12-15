@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.1.0";
+const HFC_VERSION = "0.2.0";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -14,15 +14,22 @@ const HFC_COLORS = {
   inactive: "rgba(189,189,189,0.35)",
 };
 
-// Geometrie im viewBox 0 0 400 360
+// Geometrie in px bei voller Breite (500 px), skaliert proportional
 const G = {
-  w: 400,
-  h: 360,
-  solar: { x: 200, y: 60, r: 32 },
-  kessel: { x: 64, y: 180, r: 32 },
-  puffer: { x: 200, y: 180, r: 48 },
-  heizkreis: { x: 336, y: 180, r: 32 },
-  ww: { x: 200, y: 300, r: 32 },
+  w: 500,
+  h: 412,
+  solar: { x: 250, y: 62, r: 40 },
+  kessel: { x: 70, y: 206, r: 40 },
+  puffer: { x: 250, y: 206, r: 56 },
+  heizkreis: { x: 430, y: 206, r: 40 },
+  ww: { x: 250, y: 350, r: 40 },
+};
+
+// Kurzformen für lange Kesselzustände
+const KESSEL_KURZ = {
+  Betriebsbereit: "Bereit",
+  "Kessel aus": "Aus",
+  Vorbereitung: "Vorber.",
 };
 
 const esc = (s) =>
@@ -131,9 +138,9 @@ class HeizungFlowCard extends HTMLElement {
     const stroke = active ? color : HFC_COLORS.inactive;
     const dash = dashed ? 'stroke-dasharray="3 5"' : "";
     const dot = active
-      ? `<circle r="3.2" fill="${color}"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}"/></circle>`
+      ? `<circle r="3" fill="${color}"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}"/></circle>`
       : "";
-    return `<path id="${id}" d="${d}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" ${dash}/>${dot}`;
+    return `<path id="${id}" d="${d}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" ${dash}/>${dot}`;
   }
 
   _pos(n) {
@@ -142,7 +149,7 @@ class HeizungFlowCard extends HTMLElement {
   }
 
   _label(n, text, below = true) {
-    const y = below ? n.y + n.r + 6 : n.y - n.r - 18;
+    const y = below ? n.y + n.r + 4 : n.y - n.r - 20;
     return `<div class="label" style="left:${((n.x - 60) / G.w) * 100}%;top:${(y / G.h) * 100}%;width:${(120 / G.w) * 100}%">${esc(text)}</div>`;
   }
 
@@ -162,7 +169,8 @@ class HeizungFlowCard extends HTMLElement {
     const solarAktiv = this._active("solar_pumpe");
 
     const kesselTemp = this._num("kessel_temp");
-    const kesselZustand = this._str("kessel_zustand");
+    const kesselRoh = this._str("kessel_zustand");
+    const kesselZustand = kesselRoh === null ? null : (KESSEL_KURZ[kesselRoh] || kesselRoh);
     const kesselAktiv = this._active("kessel_pumpe");
 
     const vlIst = this._num("hk_vorlauf");
@@ -208,25 +216,25 @@ class HeizungFlowCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         :host { display:block; }
-        ha-card { padding: 12px 16px 16px; }
-        .title { font-size: 16px; font-weight: 500; margin: 4px 0 8px; }
-        .wrap { container-type: inline-size; max-width: 560px; margin: 0 auto; }
+        ha-card { padding: 16px; }
+        .title { font-size: 16px; font-weight: 500; margin: 0 0 8px; }
+        .wrap { container-type: inline-size; max-width: ${G.w}px; margin: 0 auto; }
         .stage { position: relative; width: 100%; aspect-ratio: ${G.w} / ${G.h}; }
         svg.lines { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
         .node { position:absolute; aspect-ratio:1; box-sizing:border-box; border-radius:50%;
-                border: 0.6cqw solid; display:flex; flex-direction:column; align-items:center;
-                justify-content:center; text-align:center; cursor:pointer;
-                background: var(--card-background-color, #1c1f26); line-height:1.15; }
-        .node ha-icon { --mdc-icon-size: 5.2cqw; margin-bottom: 0.4cqw; }
-        .val { font-size: 3.6cqw; color: var(--primary-text-color); }
-        .sub { font-size: 2.3cqw; color: var(--secondary-text-color); max-width: 86%;
+                border: 2px solid; display:flex; flex-direction:column; align-items:center;
+                justify-content:center; text-align:center; cursor:pointer; padding: 0; overflow: hidden;
+                background: var(--card-background-color, #1c1f26); line-height:1.2; }
+        .node ha-icon { --mdc-icon-size: clamp(16px, 4.8cqw, 24px); margin-bottom: 1px; }
+        .val { font-size: clamp(10px, 2.6cqw, 13px); color: var(--primary-text-color); white-space: nowrap; }
+        .sub { font-size: clamp(8px, 2cqw, 10px); color: var(--secondary-text-color); max-width: 84%;
                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .puffer { border-width: 0.8cqw; }
-        .puffer .head { font-size: 2.6cqw; color: var(--secondary-text-color); }
-        .puffer .big { font-size: 5cqw; font-weight: 500; color: var(--primary-text-color); }
-        .puffer .layers { font-size: 2.8cqw; color: var(--primary-text-color); }
-        .label { position:absolute; text-align:center; font-size: 3cqw; color: var(--secondary-text-color); }
-        .chip { position:absolute; top:0; font-size: 3cqw; padding: 0.8cqw 2cqw; border-radius: 4cqw;
+        .puffer .head { font-size: clamp(8px, 2cqw, 10px); color: var(--secondary-text-color); }
+        .puffer .big { font-size: clamp(12px, 3.4cqw, 17px); font-weight: 500; color: var(--primary-text-color); }
+        .puffer .layers { font-size: clamp(9px, 2.3cqw, 11.5px); color: var(--primary-text-color); white-space: nowrap; }
+        .puffer .head, .puffer .big { white-space: nowrap; }
+        .label { position:absolute; text-align:center; font-size: clamp(9px, 2.4cqw, 12px); color: var(--secondary-text-color); }
+        .chip { position:absolute; top:0; font-size: clamp(9px, 2.4cqw, 12px); padding: 3px 9px; border-radius: 12px;
                 background: rgba(127,127,127,0.12); color: var(--secondary-text-color); cursor:pointer; white-space:nowrap; }
         .chip b { color: var(--primary-text-color); font-weight:500; }
         .chip.left { left:0; } .chip.right { right:0; }
@@ -264,7 +272,7 @@ class HeizungFlowCard extends HTMLElement {
           <div class="node" style="${this._pos(H)}border-color:${c.heizkreis}" data-entity="${esc(this._e("hk_vorlauf") || "")}">
             <ha-icon icon="mdi:heating-coil" style="color:${c.heizkreis}"></ha-icon>
             <div class="val">${this._fmt(vlIst)} °C</div>
-            <div class="sub">Soll ${this._fmt(vlSoll)} · ${hkAktiv ? "an" : "aus"}</div>
+            <div class="sub">${hkAktiv && vlSoll ? `Soll ${this._fmt(vlSoll)} °C` : hkAktiv ? "Pumpe an" : "Pumpe aus"}</div>
           </div>
           ${this._label(H, this._config.heizkreis_name || "Heizkreis")}
 
