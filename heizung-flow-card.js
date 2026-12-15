@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.2.2";
+const HFC_VERSION = "0.3.0";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -58,7 +58,11 @@ class HeizungFlowCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const ents = Object.values(this._config?.entities || {});
+    const ents = [
+      ...Object.values(this._config?.entities || {}),
+      ...this._infoList("infos_links").map((i) => i.entity),
+      ...this._infoList("infos_rechts").map((i) => i.entity),
+    ];
     const sig = ents.map((e) => (hass.states[e] ? hass.states[e].state : "x")).join("|");
     if (sig === this._sig) return;
     this._sig = sig;
@@ -78,6 +82,34 @@ class HeizungFlowCard extends HTMLElement {
   }
 
   // ---------- Helfer ----------
+  _infoList(key) {
+    const l = this._config?.[key];
+    return Array.isArray(l) ? l.filter((i) => i && i.entity) : [];
+  }
+
+  _fmtEntity(id) {
+    const st = this._hass.states[id];
+    if (!st || st.state === "unavailable" || st.state === "unknown") return "–";
+    if (typeof this._hass.formatEntityState === "function") return this._hass.formatEntityState(st);
+    const u = st.attributes.unit_of_measurement;
+    return u ? `${st.state} ${u}` : st.state;
+  }
+
+  _infoBlock(key, side) {
+    const items = this._infoList(key);
+    if (!items.length) return "";
+    const W = G.ww;
+    const style = side === "left"
+      ? `right:${((G.w - (W.x - W.r - 24)) / G.w) * 100}%;text-align:right;`
+      : `left:${((W.x + W.r + 24) / G.w) * 100}%;text-align:left;`;
+    const rows = items
+      .map((i) => {
+        const name = i.name || this._hass.states[i.entity]?.attributes?.friendly_name || i.entity;
+        return `<div class="info" data-entity="${esc(i.entity)}"><div class="iname">${esc(name)}</div><div class="ival">${esc(this._fmtEntity(i.entity))}</div></div>`;
+      })
+      .join("");
+    return `<div class="infos" style="${style}top:${((W.y - W.r) / G.h) * 100}%;">${rows}</div>`;
+  }
   _e(key) {
     return this._config.entities[key];
   }
@@ -239,6 +271,10 @@ class HeizungFlowCard extends HTMLElement {
         .chip b { color: var(--primary-text-color); font-weight:500; }
         .chip.left { left:0; } .chip.right { right:0; }
         .pos b { color: ${c.solar}; } .neg b { color: ${c.puffer}; }
+        .infos { position:absolute; display:flex; flex-direction:column; gap: clamp(4px, 1.6cqw, 8px); max-width: 34%; }
+        .info { cursor:pointer; line-height:1.25; }
+        .iname { font-size: clamp(8px, 2cqw, 10px); color: var(--primary-text-color); opacity: .75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .ival { font-size: clamp(10px, 2.6cqw, 13px); color: var(--primary-text-color); white-space:nowrap; }
       </style>
       <ha-card>
         ${title}
@@ -282,6 +318,8 @@ class HeizungFlowCard extends HTMLElement {
             <div class="sub">Soll ${this._fmt(wwSoll)} °C</div>
           </div>
           ${this._label(W, "Warmwasser")}
+          ${this._infoBlock("infos_links", "left")}
+          ${this._infoBlock("infos_rechts", "right")}
         </div></div>
       </ha-card>`;
   }

@@ -40,4 +40,17 @@ entities:
   ww_soll: number.xxx
 ```
 
+Zusätzliche Werte links/rechts neben Warmwasser (optional, je bis zu 2–3 Einträge):
+
+```yaml
+infos_links:
+  - entity: sensor.xxx
+    name: Solar heute
+infos_rechts:
+  - entity: sensor.xxx
+    name: Laufzeit heute
+```
+
+Die Werte werden wie im übrigen Dashboard formatiert (Einheit, Nachkommastellen, Dauer).
+
 Alle Einträge sind optional; fehlende Werte werden als „–“ angezeigt.
