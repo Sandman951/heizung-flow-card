@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.3.0";
+const HFC_VERSION = "0.4.0";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -15,15 +15,32 @@ const HFC_COLORS = {
 };
 
 // Geometrie in px bei voller Breite (500 px), skaliert proportional
-const G = {
+const G_WIDE = {
   w: 500,
   h: 440,
+  labelW: 120,
   solar: { x: 250, y: 70, r: 46 },
   kessel: { x: 74, y: 222, r: 46 },
   puffer: { x: 250, y: 222, r: 62 },
   heizkreis: { x: 426, y: 222, r: 46 },
   ww: { x: 250, y: 374, r: 46 },
 };
+
+// Schmale Karten (Handy): größere Kreise, gleiche Anordnung
+const G_NARROW = {
+  w: 500,
+  h: 484,
+  labelW: 160,
+  solar: { x: 250, y: 80, r: 54 },
+  kessel: { x: 66, y: 242, r: 54 },
+  puffer: { x: 250, y: 242, r: 72 },
+  heizkreis: { x: 434, y: 242, r: 54 },
+  ww: { x: 250, y: 404, r: 54 },
+};
+
+const NARROW_BELOW = 450; // px Innenbreite
+
+let G = G_WIDE;
 
 // Kurzformen für lange Kesselzustände
 const KESSEL_KURZ = {
@@ -182,11 +199,36 @@ class HeizungFlowCard extends HTMLElement {
 
   _label(n, text, below = true) {
     const y = below ? n.y + n.r + 4 : n.y - n.r - 20;
-    return `<div class="label" style="left:${((n.x - 60) / G.w) * 100}%;top:${(y / G.h) * 100}%;width:${(120 / G.w) * 100}%">${esc(text)}</div>`;
+    const lx = Math.min(Math.max(n.x - G.labelW / 2, -12), G.w - G.labelW + 12);
+    return `<div class="label" style="left:${(lx / G.w) * 100}%;top:${(y / G.h) * 100}%;width:${(G.labelW / G.w) * 100}%">${esc(text)}</div>`;
+  }
+
+  connectedCallback() {
+    if (!this._ro && typeof ResizeObserver !== "undefined") {
+      this._ro = new ResizeObserver(() => {
+        const narrow = this._isNarrow();
+        if (narrow !== this._narrow) {
+          this._narrow = narrow;
+          this._render();
+        }
+      });
+    }
+    this._ro?.observe(this);
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
+  }
+
+  _isNarrow() {
+    const w = this.clientWidth || this.getBoundingClientRect().width || 0;
+    return w > 0 && w - 32 < NARROW_BELOW;
   }
 
   _render() {
     if (!this._config || !this._hass) return;
+    if (this._narrow === undefined) this._narrow = this._isNarrow();
+    G = this._narrow ? G_NARROW : G_WIDE;
     const c = HFC_COLORS;
 
     const tOben = this._num("puffer_oben");
@@ -275,10 +317,21 @@ class HeizungFlowCard extends HTMLElement {
         .info { cursor:pointer; line-height:1.25; }
         .iname { font-size: clamp(8px, 2cqw, 10px); color: var(--primary-text-color); opacity: .75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .ival { font-size: clamp(10px, 2.6cqw, 13px); color: var(--primary-text-color); white-space:nowrap; }
+        .narrow .node ha-icon { --mdc-icon-size: 22px; }
+        .narrow .val { font-size: 14px; }
+        .narrow .sub { font-size: clamp(10px, 3.3cqw, 11px); max-width: 86%; }
+        .narrow .puffer .head { font-size: 11px; }
+        .narrow .puffer .big { font-size: 17px; }
+        .narrow .puffer .layers { font-size: 12px; }
+        .narrow .label { font-size: 13px; }
+        .narrow .chip { font-size: 12px; padding: 3px 8px; }
+        .narrow .iname { font-size: 11px; }
+        .narrow .ival { font-size: 14px; }
+        .narrow .infos { gap: 6px; max-width: 36%; }
       </style>
       <ha-card>
         ${title}
-        <div class="wrap"><div class="stage">
+        <div class="wrap${this._narrow ? " narrow" : ""}"><div class="stage">
           <svg class="lines" viewBox="0 0 ${G.w} ${G.h}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
 
           <div class="chip left ${nettoClass}" data-entity="${esc(this._e("puffer_netto") || "")}">Puffer <b>${esc(nettoText)}</b></div>
