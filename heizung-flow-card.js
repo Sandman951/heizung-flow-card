@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.4.2";
+const HFC_VERSION = "0.5.0";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -20,7 +20,8 @@ const G_WIDE = {
   h: 440,
   labelW: 120,
   labelAbove: 20,
-  infoGap: 24,
+  infoW: 160,
+  infoTop: 24,
   solar: { x: 250, y: 70, r: 46 },
   kessel: { x: 74, y: 222, r: 46 },
   puffer: { x: 250, y: 222, r: 62 },
@@ -34,7 +35,8 @@ const G_NARROW = {
   h: 520,
   labelW: 160,
   labelAbove: 30,
-  infoGap: 52,
+  infoW: 180,
+  infoTop: 32,
   solar: { x: 250, y: 100, r: 60 },
   kessel: { x: 62, y: 264, r: 60 },
   puffer: { x: 250, y: 264, r: 74 },
@@ -119,17 +121,16 @@ class HeizungFlowCard extends HTMLElement {
   _infoBlock(key, side) {
     const items = this._infoList(key);
     if (!items.length) return "";
-    const W = G.ww;
-    const style = side === "left"
-      ? `right:${((G.w - (W.x - W.r - G.infoGap)) / G.w) * 100}%;text-align:right;`
-      : `left:${((W.x + W.r + G.infoGap) / G.w) * 100}%;text-align:left;`;
+    const N = side === "left" ? G.kessel : G.heizkreis;
+    const lx = Math.min(Math.max(N.x - G.infoW / 2, -12), G.w - G.infoW + 12);
+    const top = N.y + N.r + 4 + G.infoTop;
     const rows = items
       .map((i) => {
         const name = i.name || this._hass.states[i.entity]?.attributes?.friendly_name || i.entity;
         return `<div class="info" data-entity="${esc(i.entity)}"><div class="iname">${esc(name)}</div><div class="ival">${esc(this._fmtEntity(i.entity))}</div></div>`;
       })
       .join("");
-    return `<div class="infos" style="${style}top:${((W.y - W.r) / G.h) * 100}%;">${rows}</div>`;
+    return `<div class="infos" style="left:${(lx / G.w) * 100}%;width:${(G.infoW / G.w) * 100}%;top:${(top / G.h) * 100}%;">${rows}</div>`;
   }
   _e(key) {
     return this._config.entities[key];
@@ -282,10 +283,17 @@ class HeizungFlowCard extends HTMLElement {
       this._line("l-ww", `M ${P.x} ${P.y + P.r} L ${W.x} ${W.y - W.r}`, c.ww, false, true),
     ].join("");
 
-    const pufferBg = `linear-gradient(to bottom,
-      ${this._tempColor(tOben)} 0%, ${this._tempColor(tOben)} 33.3%,
-      ${this._tempColor(tMitte)} 33.3%, ${this._tempColor(tMitte)} 66.6%,
-      ${this._tempColor(tUnten)} 66.6%, ${this._tempColor(tUnten)} 100%)`;
+    // Ladezustand: warm (rot -> orange) hängt von oben, darunter blau (noch kalt)
+    const ch = ladung === null ? null : Math.min(100, Math.max(0, ladung));
+    const pufferBg = ch === null
+      ? "rgba(120,120,120,0.25)"
+      : ch === 0
+      ? "rgba(110,168,254,0.32)"
+      : `linear-gradient(to bottom,
+          rgba(229,83,75,0.55) 0%,
+          rgba(240,163,74,0.50) ${Math.max(0, ch - 3)}%,
+          rgba(110,168,254,0.32) ${Math.min(100, ch + 3)}%,
+          rgba(110,168,254,0.32) 100%)`;
 
     const title = this._config.title
       ? `<div class="title">${esc(this._config.title)}</div>`
@@ -317,7 +325,7 @@ class HeizungFlowCard extends HTMLElement {
         .chip b { color: var(--primary-text-color); font-weight:500; }
         .chip.left { left:0; } .chip.right { right:0; }
         .pos b { color: ${c.solar}; } .neg b { color: ${c.puffer}; }
-        .infos { position:absolute; display:flex; flex-direction:column; gap: clamp(4px, 1.6cqw, 8px); max-width: 34%; }
+        .infos { position:absolute; display:flex; flex-direction:column; gap: clamp(4px, 1.6cqw, 8px); text-align:center; }
         .info { cursor:pointer; line-height:1.25; }
         .iname { font-size: clamp(8px, 2cqw, 10px); color: var(--primary-text-color); opacity: .75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .ival { font-size: clamp(10px, 2.6cqw, 13px); color: var(--primary-text-color); white-space:nowrap; }
@@ -331,7 +339,7 @@ class HeizungFlowCard extends HTMLElement {
         .narrow .chip { font-size: 12px; padding: 3px 8px; }
         .narrow .iname { font-size: 11px; }
         .narrow .ival { font-size: 14px; }
-        .narrow .infos { gap: 6px; max-width: 36%; }
+        .narrow .infos { gap: 6px; }
       </style>
       <ha-card>
         ${title}
