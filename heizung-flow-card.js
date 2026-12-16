@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.5.1";
+const HFC_VERSION = "0.5.2";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -333,6 +333,7 @@ class HeizungFlowCard extends HTMLElement {
         .narrow .node ha-icon { --mdc-icon-size: 22px; }
         .narrow .val { font-size: 14px; }
         .narrow .sub { font-size: clamp(10px, 3.3cqw, 11px); max-width: 86%; }
+        .sub.mid { max-width: 94%; }
         .narrow .puffer .head { font-size: 11px; }
         .narrow .puffer .big { font-size: 17px; }
         .narrow .puffer .layers { font-size: 12px; }
@@ -353,8 +354,8 @@ class HeizungFlowCard extends HTMLElement {
           ${this._label(S, "Solar", false)}
           <div class="node" style="${this._pos(S)}border-color:${c.solar}" data-entity="${esc(this._e("solar_kollektor") || "")}">
             <ha-icon icon="mdi:solar-panel-large" style="color:${c.solar}"></ha-icon>
+            <div class="sub mid">Pumpe ${this._fmt(solarPumpe)} %</div>
             <div class="val">${this._fmt(kollektor)} °C</div>
-            <div class="sub">Pumpe ${this._fmt(solarPumpe)} %</div>
           </div>
 
           <div class="node" style="${this._pos(K)}border-color:${kesselAktiv ? c.kessel : "rgba(189,189,189,0.5)"}" data-entity="${esc(this._e("kessel_zustand") || this._e("kessel_temp") || "")}">
