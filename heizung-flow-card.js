@@ -3,7 +3,7 @@
  * für Home Assistant (Stil angelehnt an power-flow-card-plus).
  * Persönliche Entitäten stehen nur in der Dashboard-Konfiguration.
  */
-const HFC_VERSION = "0.5.0";
+const HFC_VERSION = "0.5.1";
 
 const HFC_COLORS = {
   solar: "#7bc96f",
@@ -21,7 +21,7 @@ const G_WIDE = {
   labelW: 120,
   labelAbove: 20,
   infoW: 160,
-  infoTop: 24,
+  infoTop: 44,
   solar: { x: 250, y: 70, r: 46 },
   kessel: { x: 74, y: 222, r: 46 },
   puffer: { x: 250, y: 222, r: 62 },
@@ -36,7 +36,7 @@ const G_NARROW = {
   labelW: 160,
   labelAbove: 30,
   infoW: 180,
-  infoTop: 32,
+  infoTop: 54,
   solar: { x: 250, y: 100, r: 60 },
   kessel: { x: 62, y: 264, r: 60 },
   puffer: { x: 250, y: 264, r: 74 },
@@ -122,15 +122,16 @@ class HeizungFlowCard extends HTMLElement {
     const items = this._infoList(key);
     if (!items.length) return "";
     const N = side === "left" ? G.kessel : G.heizkreis;
-    const lx = Math.min(Math.max(N.x - G.infoW / 2, -12), G.w - G.infoW + 12);
-    const top = N.y + N.r + 4 + G.infoTop;
+    // exakt mittig unter dem Kreis (x) und auf Höhe der Warmwasser-Mitte (y)
+    const cx = N.x;
+    const cy = G.ww.y;
     const rows = items
       .map((i) => {
         const name = i.name || this._hass.states[i.entity]?.attributes?.friendly_name || i.entity;
         return `<div class="info" data-entity="${esc(i.entity)}"><div class="iname">${esc(name)}</div><div class="ival">${esc(this._fmtEntity(i.entity))}</div></div>`;
       })
       .join("");
-    return `<div class="infos" style="left:${(lx / G.w) * 100}%;width:${(G.infoW / G.w) * 100}%;top:${(top / G.h) * 100}%;">${rows}</div>`;
+    return `<div class="infos" style="left:${(cx / G.w) * 100}%;top:${(cy / G.h) * 100}%;">${rows}</div>`;
   }
   _e(key) {
     return this._config.entities[key];
@@ -325,7 +326,7 @@ class HeizungFlowCard extends HTMLElement {
         .chip b { color: var(--primary-text-color); font-weight:500; }
         .chip.left { left:0; } .chip.right { right:0; }
         .pos b { color: ${c.solar}; } .neg b { color: ${c.puffer}; }
-        .infos { position:absolute; display:flex; flex-direction:column; gap: clamp(4px, 1.6cqw, 8px); text-align:center; }
+        .infos { position:absolute; display:flex; flex-direction:column; gap: clamp(4px, 1.6cqw, 8px); text-align:center; transform: translate(-50%, -50%); white-space:nowrap; }
         .info { cursor:pointer; line-height:1.25; }
         .iname { font-size: clamp(8px, 2cqw, 10px); color: var(--primary-text-color); opacity: .75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .ival { font-size: clamp(10px, 2.6cqw, 13px); color: var(--primary-text-color); white-space:nowrap; }
